@@ -4,12 +4,17 @@ Transforms extracted concepts into FAANG-caliber interview prep:
 Q&A with rubrics, trade-off matrices, candidate red flags, cheat sheets, and flashcards.
 """
 
-from typing import Tuple, List
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, VideoConcepts, InterviewPrepPack, JobEvent, AgentStep
-from backend.app.services.gemini_service import GeminiService
-from backend.app.config import config
+from datetime import UTC, datetime
 
+from backend.app.config import config
+from backend.app.schemas import (
+    AgentStep,
+    InterviewPrepPack,
+    JobEvent,
+    VideoConcepts,
+    VideoItem,
+)
+from backend.app.services.gemini_service import GeminiService
 
 SYSTEM_PROMPT = """You are a Staff Software Engineer and Bar-Raiser Interviewer at a Tier-1 tech company (FAANG).
 Your mission is to analyze technical concepts and turn them into an elite interview preparation pack.
@@ -48,12 +53,12 @@ class InterviewerAgent:
         video: VideoItem,
         concepts: VideoConcepts,
         total_videos: int = 1,
-    ) -> Tuple[InterviewPrepPack, List[JobEvent]]:
+    ) -> tuple[InterviewPrepPack, list[JobEvent]]:
         """
         Generates comprehensive interview prep questions, trade-offs, and flashcards.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -106,7 +111,7 @@ Generate the comprehensive InterviewPrepPack according to the schema."""
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=f"Formulated {len(prep_pack.questions)} interview questions, {len(prep_pack.trade_off_matrix)} trade-off rows, and {len(prep_pack.flashcards)} flashcards.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

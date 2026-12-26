@@ -4,8 +4,9 @@ Captures market activity, visitor telemetry, and provides admin-only metrics.
 """
 
 from collections import deque
-from datetime import datetime, timezone, timedelta
-from typing import Optional, Dict, Any, List
+from datetime import UTC, datetime, timedelta
+from typing import Any, ClassVar
+
 import httpx
 
 from backend.app.config import config
@@ -13,10 +14,10 @@ from backend.app.config import config
 
 class AnalyticsService:
     # In-memory buffer for high-speed resilience and offline fallback
-    _memory_events: deque = deque(maxlen=300)
+    _memory_events: ClassVar[deque] = deque(maxlen=300)
 
     @classmethod
-    def _get_supabase_headers(cls) -> Dict[str, str]:
+    def _get_supabase_headers(cls) -> dict[str, str]:
         key = config.supabase_service_role_key or config.supabase_anon_key
         return {
             "apikey": key,
@@ -29,14 +30,14 @@ class AnalyticsService:
     async def log_event(
         cls,
         event_name: str,
-        user_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-        properties: Optional[Dict[str, Any]] = None,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        properties: dict[str, Any] | None = None,
     ) -> bool:
         """
         Logs an activity event to Supabase analytics_events table and in-memory buffer.
         """
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         payload = {
             "event_name": event_name,
             "user_id": user_id,
@@ -55,14 +56,14 @@ class AnalyticsService:
                 async with httpx.AsyncClient(timeout=4.0) as client:
                     res = await client.post(url, headers=cls._get_supabase_headers(), json=payload)
                     return res.is_success
-            except Exception as e:
+            except Exception:
                 # Log locally without failing customer request
                 return False
 
         return True
 
     @classmethod
-    async def get_admin_metrics(cls) -> Dict[str, Any]:
+    async def get_admin_metrics(cls) -> dict[str, Any]:
         """
         Aggregates executive KPIs, adoption metrics, and market telemetry for Admin dashboard.
         """
@@ -70,12 +71,12 @@ class AnalyticsService:
         total_notes = 0
         total_events = len(cls._memory_events)
         active_sessions_today = 0
-        events_breakdown: Dict[str, int] = {}
-        popular_topics: Dict[str, int] = {}
+        events_breakdown: dict[str, int] = {}
+        popular_topics: dict[str, int] = {}
         guest_ingestions = 0
         user_ingestions = 0
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         now_iso = now.isoformat()
         one_day_ago = now - timedelta(days=1)
         one_day_iso = one_day_ago.isoformat()
@@ -203,7 +204,7 @@ class AnalyticsService:
         }
 
     @classmethod
-    async def get_admin_events(cls, limit: int = 50) -> List[Dict[str, Any]]:
+    async def get_admin_events(cls, limit: int = 50) -> list[dict[str, Any]]:
         """
         Returns recent telemetry event stream for the Admin live feed.
         """

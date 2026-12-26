@@ -5,13 +5,12 @@ Strictly verifies that user role or tier is 'admin'.
 """
 
 from unittest.mock import patch
-import pytest
-from starlette.testclient import TestClient
-import jwt
 
-from backend.app.main import app
+import jwt
+from starlette.testclient import TestClient
+
 from backend.app.config import config
-from backend.app.services.analytics_service import AnalyticsService
+from backend.app.main import app
 
 client = TestClient(app)
 

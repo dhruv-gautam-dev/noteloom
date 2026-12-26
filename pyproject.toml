@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Intentional repo-wide rules:
+# - BLE001 / S110: resilient fallback/offline exception handling
+# - B008: FastAPI Depends(...) defaults
+ignore = ["BLE001", "S110", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Kept untouched per repository rule ("do not modify backend/app/config.py")
+"backend/app/config.py" = ["I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]

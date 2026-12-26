@@ -4,9 +4,16 @@ Assembles the complete Obsidian markdown study guide with callouts,
 Mermaid diagrams, and spaced-repetition flashcards.
 """
 
-from typing import Tuple, List
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, VideoConcepts, InterviewPrepPack, RenderedNote, JobEvent, AgentStep
+from datetime import UTC, datetime
+
+from backend.app.schemas import (
+    AgentStep,
+    InterviewPrepPack,
+    JobEvent,
+    RenderedNote,
+    VideoConcepts,
+    VideoItem,
+)
 from backend.app.services.vault_service import VaultService
 
 
@@ -21,12 +28,12 @@ class WriterAgent:
         concepts: VideoConcepts,
         prep: InterviewPrepPack,
         total_videos: int = 1,
-    ) -> Tuple[RenderedNote, List[JobEvent]]:
+    ) -> tuple[RenderedNote, list[JobEvent]]:
         """
         Synthesizes concepts and interview pack into a formatted Obsidian study note.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -60,7 +67,7 @@ class WriterAgent:
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=f"Successfully written to vault: '{rendered_note.file_name}'.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

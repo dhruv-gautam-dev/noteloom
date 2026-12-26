@@ -4,36 +4,36 @@ Multi-agent intelligence, memory coordinator, critic, writer, and orchestrator.
 """
 
 import asyncio
-import pytest
-from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
+import pytest
+
+from backend.app.agents.critic_agent import CriticAgent
+from backend.app.agents.memory_agent import PlaylistMemoryAgent
+from backend.app.agents.writer_agent import WriterAgent
+from backend.app.config import config
+from backend.app.orchestrator import PipelineOrchestrator
 from backend.app.schemas import (
-    VideoItem,
-    VideoConcepts,
+    CheatSheetItem,
     Concept,
-    TaggedText,
+    ConceptInterviewQuestion,
+    FlashCard,
+    IngestionResult,
     InstructorExample,
     InterviewPrepPack,
     InterviewQuestion,
     QuestionLevel,
-    TradeOffRow,
-    CheatSheetItem,
-    FlashCard,
     RenderedNote,
-    IngestionResult,
-    TranscriptData,
     StudyNote,
+    TaggedText,
     TeacherConcept,
-    ConceptInterviewQuestion,
+    TradeOffRow,
+    TranscriptData,
+    VideoConcepts,
+    VideoItem,
 )
-from backend.app.services.vault_service import VaultService
 from backend.app.services.gemini_service import GeminiService
-from backend.app.agents.writer_agent import WriterAgent
-from backend.app.agents.memory_agent import PlaylistMemoryAgent
-from backend.app.agents.critic_agent import CriticAgent
-from backend.app.orchestrator import PipelineOrchestrator
-from backend.app.config import config
+from backend.app.services.vault_service import VaultService
 
 
 @pytest.fixture
@@ -114,7 +114,7 @@ def sample_prep(sample_video):
 
 def test_writer_agent_generates_markdown(sample_video, sample_concepts, sample_prep, tmp_path):
     with patch.object(config, "vault_dir", tmp_path):
-        note, events = WriterAgent.execute(
+        note, _events = WriterAgent.execute(
             job_id="test_job",
             video=sample_video,
             concepts=sample_concepts,
@@ -146,7 +146,7 @@ def test_playlist_memory_agent(sample_video, sample_concepts, tmp_path):
             )
         ]
 
-        concept_names, events = PlaylistMemoryAgent.update_memory(
+        concept_names, _events = PlaylistMemoryAgent.update_memory(
             job_id="test_job",
             video=sample_video,
             concepts=sample_concepts,
@@ -181,7 +181,7 @@ def test_critic_agent_heuristic_check(sample_video, sample_concepts):
             unbacked_claims=[],
             feedback="Evidence verified against transcript.",
         )
-        result, events = CriticAgent.execute(
+        result, _events = CriticAgent.execute(
             job_id="test_job",
             video=sample_video,
             cleaned_transcript=transcript,
@@ -193,38 +193,44 @@ def test_critic_agent_heuristic_check(sample_video, sample_concepts):
 
 
 def test_orchestrator_handles_missing_transcript(sample_video, tmp_path):
-    with patch.object(config, "vault_dir", tmp_path), patch.object(config, "data_dir", tmp_path):
-        with patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta, \
-             patch("backend.app.services.youtube_service.YouTubeService.fetch_transcript") as mock_trans:
+    with (
+        patch.object(config, "vault_dir", tmp_path),
+        patch.object(config, "data_dir", tmp_path),
+        patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta,
+        patch("backend.app.services.youtube_service.YouTubeService.fetch_transcript") as mock_trans,
+        patch("backend.app.agents.teacher_note_agent.TeacherNoteAgent.execute") as mock_teacher,
+    ):
 
-            mock_meta.return_value = IngestionResult(
-                is_playlist=False,
-                videos=[sample_video],
+        mock_meta.return_value = IngestionResult(
+            is_playlist=False,
+            videos=[sample_video],
+        )
+        mock_trans.return_value = TranscriptData(
+            video_id=sample_video.video_id,
+            video_title=sample_video.title,
+            available=False,
+            fallback_reason="Subtitles disabled on YouTube",
+        )
+        mock_teacher.side_effect = RuntimeError("Offline test: Gemini unavailable")
+
+        dispatched_events = []
+        notes = asyncio.run(
+            PipelineOrchestrator.process_url(
+                job_id="test_orchestrator",
+                url=sample_video.url,
+                event_callback=lambda ev: dispatched_events.append(ev),
             )
-            mock_trans.return_value = TranscriptData(
-                video_id=sample_video.video_id,
-                video_title=sample_video.title,
-                available=False,
-                fallback_reason="Subtitles disabled on YouTube",
-            )
+        )
 
-            dispatched_events = []
-            notes = asyncio.run(
-                PipelineOrchestrator.process_url(
-                    job_id="test_orchestrator",
-                    url=sample_video.url,
-                    event_callback=lambda ev: dispatched_events.append(ev),
-                )
-            )
+        assert len(notes) == 1
+        assert notes[0].is_fallback is True
+        assert "01_raft-consensus-algorithm-explained.md" in notes[0].file_name
 
-            assert len(notes) == 1
-            assert notes[0].is_fallback is True
-            assert "01_raft-consensus-algorithm-explained.md" in notes[0].file_name
-
-            # Verify that fallback note and INDEX.md were written
-            assert (tmp_path / notes[0].file_name).exists()
-            assert (tmp_path / "INDEX.md").exists()
-            assert any(ev.step.value == "done" for ev in dispatched_events)
+        # Verify that fallback note and INDEX.md were written
+        assert (tmp_path / notes[0].file_name).exists()
+        assert (tmp_path / "INDEX.md").exists()
+        assert any(ev.step.value == "done" for ev in dispatched_events)
+        mock_teacher.assert_called_once()
 
 
 def test_render_teacher_study_note_with_attribution_and_production_gotcha(sample_video, tmp_path):
@@ -308,27 +314,30 @@ def test_orchestrator_creates_notice_note_for_music_video(tmp_path):
         channel="T-Series",
         category="Music",
     )
-    with patch.object(config, "vault_dir", tmp_path), patch.object(config, "data_dir", tmp_path):
-        with patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta:
-            mock_meta.return_value = IngestionResult(
-                is_playlist=False,
-                videos=[music_video],
+    with (
+        patch.object(config, "vault_dir", tmp_path),
+        patch.object(config, "data_dir", tmp_path),
+        patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta,
+    ):
+        mock_meta.return_value = IngestionResult(
+            is_playlist=False,
+            videos=[music_video],
+        )
+        notes = asyncio.run(
+            PipelineOrchestrator.process_url(
+                job_id="test_music_job",
+                url=music_video.url,
             )
-            notes = asyncio.run(
-                PipelineOrchestrator.process_url(
-                    job_id="test_music_job",
-                    url=music_video.url,
-                )
-            )
-            assert len(notes) == 1
-            note = notes[0]
-            assert note.is_non_educational is True
-            assert (tmp_path / note.file_name).exists()
-            assert "Aashiq Banaya Aapne" in note.markdown_content
-            assert "Non-Educational Content Notice" in note.markdown_content
-            assert "T-Series" in note.markdown_content
-            assert "status: \"non_educational\"" in note.markdown_content
-            assert "What Can NoteLoom Process?" in note.markdown_content
+        )
+        assert len(notes) == 1
+        note = notes[0]
+        assert note.is_non_educational is True
+        assert (tmp_path / note.file_name).exists()
+        assert "Aashiq Banaya Aapne" in note.markdown_content
+        assert "Non-Educational Content Notice" in note.markdown_content
+        assert "T-Series" in note.markdown_content
+        assert "status: \"non_educational\"" in note.markdown_content
+        assert "What Can NoteLoom Process?" in note.markdown_content
 
 
 def test_orchestrator_creates_notice_note_when_agent_flags_non_educational(tmp_path):
@@ -356,26 +365,29 @@ def test_orchestrator_creates_notice_note_when_agent_flags_non_educational(tmp_p
         cleaned_text="hello london how are you doing tonight",
     )
 
-    with patch.object(config, "vault_dir", tmp_path), patch.object(config, "data_dir", tmp_path):
-        with patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta, \
-             patch("backend.app.agents.transcript_agent.TranscriptAgent.execute") as mock_tr, \
-             patch("backend.app.agents.teacher_note_agent.TeacherNoteAgent.execute") as mock_teacher:
-            mock_meta.return_value = IngestionResult(is_playlist=False, videos=[video])
-            mock_tr.return_value = (mock_transcript, [])
-            mock_teacher.return_value = (mock_study_note, [])
+    with (
+        patch.object(config, "vault_dir", tmp_path),
+        patch.object(config, "data_dir", tmp_path),
+        patch("backend.app.services.youtube_service.YouTubeService.fetch_metadata") as mock_meta,
+        patch("backend.app.agents.transcript_agent.TranscriptAgent.execute") as mock_tr,
+        patch("backend.app.agents.teacher_note_agent.TeacherNoteAgent.execute") as mock_teacher,
+    ):
+        mock_meta.return_value = IngestionResult(is_playlist=False, videos=[video])
+        mock_tr.return_value = (mock_transcript, [])
+        mock_teacher.return_value = (mock_study_note, [])
 
-            notes = asyncio.run(
-                PipelineOrchestrator.process_url(
-                    job_id="test_comedy_job",
-                    url=video.url,
-                )
+        notes = asyncio.run(
+            PipelineOrchestrator.process_url(
+                job_id="test_comedy_job",
+                url=video.url,
             )
-            assert len(notes) == 1
-            note = notes[0]
-            assert note.is_non_educational is True
-            assert (tmp_path / note.file_name).exists()
-            assert "comedy standup routine" in note.markdown_content
-            assert "A comedy show performance" in note.markdown_content
+        )
+        assert len(notes) == 1
+        note = notes[0]
+        assert note.is_non_educational is True
+        assert (tmp_path / note.file_name).exists()
+        assert "comedy standup routine" in note.markdown_content
+        assert "A comedy show performance" in note.markdown_content
 
 
 def test_gemini_service_detects_transient_error():

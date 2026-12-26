@@ -1,0 +1,32 @@
+# Runs the centralized commit-chef reusable workflow on a daily off-peak schedule
+# (4:17 AM IST) or manually via workflow_dispatch to open optimization PRs.
+
+name: Commit Chef Optimizer
+
+on:
+  schedule:
+    - cron: "47 22 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Analyze and propose optimizations without opening PRs"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  optimize:
+    uses: dhruv-gautam-dev/commit-chef/.github/workflows/optimize.yml@main
+    with:
+      dry_run: ${{ inputs.dry_run || false }}
+      base_branch: "main"
+      python_version: "3.12"
+      skip_if_pr_open: false
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+      OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}

@@ -4,9 +4,9 @@ Extracts subtitles from YouTube, normalizes noise and stutter,
 and safely routes to fallback when captions are unavailable.
 """
 
-from typing import Tuple, List
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, TranscriptData, JobEvent, AgentStep
+from datetime import UTC, datetime
+
+from backend.app.schemas import AgentStep, JobEvent, TranscriptData, VideoItem
 from backend.app.services.youtube_service import YouTubeService
 
 
@@ -14,15 +14,15 @@ class TranscriptAgent:
     name: str = "Transcript & Cleaner Agent"
 
     @classmethod
-    def execute(cls, job_id: str, video: VideoItem, total_videos: int = 1) -> Tuple[TranscriptData, List[JobEvent]]:
+    def execute(cls, job_id: str, video: VideoItem, total_videos: int = 1) -> tuple[TranscriptData, list[JobEvent]]:
         """
         Executes transcript retrieval and cleaning.
         Returns:
             TranscriptData: The retrieved/cleaned transcript (or fallback flag).
             List[JobEvent]: Live progress events.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -59,7 +59,7 @@ class TranscriptAgent:
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=msg,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

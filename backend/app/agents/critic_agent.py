@@ -4,18 +4,17 @@ Audits generated concepts and notes against the source transcript.
 Ensures zero hallucinations, verifies evidence snippets, and tags external insights.
 """
 
-from typing import Tuple, List
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
+from backend.app.config import config
 from backend.app.schemas import (
-    VideoItem,
-    VideoConcepts,
+    AgentStep,
     GroundingCheckResult,
     JobEvent,
-    AgentStep,
+    VideoConcepts,
+    VideoItem,
 )
 from backend.app.services.gemini_service import GeminiService
-from backend.app.config import config
-
 
 SYSTEM_PROMPT = """You are a Strict Code & Systems Fact-Checker and Evaluation Judge.
 Your job is to audit extracted technical concepts against the original video transcript.
@@ -39,12 +38,12 @@ class CriticAgent:
         cleaned_transcript: str,
         concepts: VideoConcepts,
         total_videos: int = 1,
-    ) -> Tuple[GroundingCheckResult, List[JobEvent]]:
+    ) -> tuple[GroundingCheckResult, list[JobEvent]]:
         """
         Audits extracted concepts against the source transcript.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -56,7 +55,7 @@ class CriticAgent:
                 video_title=video.title,
                 video_index=video.sequence_index,
                 total_videos=total_videos,
-                message=f"Auditing grounding & verifying evidence snippets against transcript...",
+                message="Auditing grounding & verifying evidence snippets against transcript...",
                 timestamp=now,
             )
         )
@@ -124,7 +123,7 @@ Audit the concepts and return the GroundingCheckResult."""
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=status_msg,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

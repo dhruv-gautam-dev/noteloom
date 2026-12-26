@@ -4,12 +4,11 @@ Creates concise, high-yield, beginner-friendly study notes with analogies,
 video examples, gotchas, interview questions, concept flow, and minimal code.
 """
 
-from typing import Tuple, List, Optional
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, StudyNote, JobEvent, AgentStep
-from backend.app.services.gemini_service import GeminiService
-from backend.app.config import config
+from datetime import UTC, datetime
 
+from backend.app.config import config
+from backend.app.schemas import AgentStep, JobEvent, StudyNote, VideoItem
+from backend.app.services.gemini_service import GeminiService
 
 SYSTEM_PROMPT = """You are an expert technical teacher and note-maker.
 Your goal is to transform video transcripts into concise, high-quality, high-retention study notes for interview preparation and production system building.
@@ -67,12 +66,12 @@ class TeacherNoteAgent:
         video: VideoItem,
         cleaned_transcript: str,
         total_videos: int = 1,
-    ) -> Tuple[StudyNote, List[JobEvent]]:
+    ) -> tuple[StudyNote, list[JobEvent]]:
         """
         Executes unified teacher note generation in a single structured Gemini call.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -133,7 +132,7 @@ Create the concise, expert study note adhering strictly to the StudyNote schema.
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=f"Generated {len(study_note.concepts)} core concepts with analogies & interview Q&As.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

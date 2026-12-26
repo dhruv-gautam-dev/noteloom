@@ -5,16 +5,17 @@ generating fallback notes, and rendering index files.
 """
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
-from backend.app.schemas import (
-    VideoItem,
-    RenderedNote,
-    VideoConcepts,
-    InterviewPrepPack,
-    StudyNote,
-)
+
 from backend.app.config import config
+from backend.app.schemas import (
+    InterviewPrepPack,
+    RenderedNote,
+    StudyNote,
+    VideoConcepts,
+    VideoItem,
+)
 
 
 class VaultService:
@@ -25,7 +26,9 @@ class VaultService:
         return re.sub(r"[-\s]+", "-", slug)[:60]
 
     @classmethod
-    def render_fallback_note(cls, video: VideoItem, reason: str, vault_path: Path = None) -> RenderedNote:
+    def render_fallback_note(
+        cls, video: VideoItem, reason: str, vault_path: Path | None = None
+    ) -> RenderedNote:
         """
         Renders an Obsidian fallback note when captions/transcripts are unavailable.
         Preserves the video's place in the curriculum and provides an outline for manual notes.
@@ -37,7 +40,7 @@ class VaultService:
         filename = f"{video.sequence_index:02d}_{slug}.md"
         filepath = vault / filename
 
-        created_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        created_date = datetime.now(UTC).strftime("%Y-%m-%d")
 
         duration_str = (
             f"{video.duration_seconds // 60}:{video.duration_seconds % 60:02d}"
@@ -112,9 +115,9 @@ source_url: "{video.url}"
         cls,
         video: VideoItem,
         reason: str,
-        video_summary: str = None,
-        category: str = None,
-        vault_path: Path = None,
+        video_summary: str | None = None,
+        category: str | None = None,
+        vault_path: Path | None = None,
     ) -> RenderedNote:
         """
         Renders a clear notice note in the Obsidian vault explaining
@@ -128,7 +131,7 @@ source_url: "{video.url}"
         filename = f"{video.sequence_index:02d}_{slug}.md"
         filepath = vault / filename
 
-        created_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        created_date = datetime.now(UTC).strftime("%Y-%m-%d")
         detected_category = category or video.category or "Entertainment / Music"
 
         summary_text = video_summary or (
@@ -203,7 +206,7 @@ NoteLoom is built for developers, engineers, and students preparing for technica
         video: VideoItem,
         concepts: VideoConcepts,
         prep: InterviewPrepPack,
-        vault_path: Path = None,
+        vault_path: Path | None = None,
     ) -> RenderedNote:
         """
         Renders a full interview preparation note adhering to docs/03_INTERVIEW_NOTE_TEMPLATE.md.
@@ -214,7 +217,7 @@ NoteLoom is built for developers, engineers, and students preparing for technica
         slug = cls.slugify(video.title)
         filename = f"{video.sequence_index:02d}_{slug}.md"
         filepath = vault / filename
-        created_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        created_date = datetime.now(UTC).strftime("%Y-%m-%d")
 
         # Build Concepts Section
         concepts_md = []
@@ -360,7 +363,7 @@ source_url: "{video.url}"
         cls,
         video: VideoItem,
         note: StudyNote,
-        vault_path: Path = None,
+        vault_path: Path | None = None,
     ) -> RenderedNote:
         """
         Renders a concise, high-yield study note strictly adhering to the user's
@@ -372,7 +375,7 @@ source_url: "{video.url}"
         slug = cls.slugify(video.title)
         filename = f"{video.sequence_index:02d}_{slug}.md"
         filepath = vault / filename
-        created_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        created_date = datetime.now(UTC).strftime("%Y-%m-%d")
 
         # Build Concepts Block
         concepts_md = []

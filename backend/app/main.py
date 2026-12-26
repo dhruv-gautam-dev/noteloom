@@ -4,28 +4,25 @@ Provides REST and Server-Sent Events (SSE) endpoints for the React frontend,
 along with telemetry event logging and role-protected Admin analytics.
 """
 
+import asyncio
 import io
 import zipfile
-import asyncio
-from pathlib import Path
-from typing import List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel
 
+from backend.app.auth import (
+    CurrentUser,
+    get_current_admin_user,
+    get_current_user_optional,
+)
 from backend.app.config import config
-from backend.app.schemas import JobStatus, JobEvent, AgentStep
 from backend.app.jobs import JobManager, JobState
 from backend.app.orchestrator import PipelineOrchestrator
-from backend.app.auth import (
-    get_current_user_optional,
-    get_current_user_required,
-    get_current_admin_user,
-    CurrentUser,
-)
+from backend.app.schemas import AgentStep, JobEvent, JobStatus
 from backend.app.services.analytics_service import AnalyticsService
 
 app = FastAPI(
@@ -67,7 +64,7 @@ class NoteSummary(BaseModel):
 
 class LogEventRequest(BaseModel):
     event_name: str
-    session_id: Optional[str] = None
+    session_id: str | None = None
     properties: dict = {}
 
 
@@ -101,7 +98,7 @@ async def run_pipeline_worker(job_id: str, url: str):
         )
 
     except Exception as e:
-        error_msg = f"Pipeline execution failed: {str(e)}"
+        error_msg = f"Pipeline execution failed: {e!s}"
         JobManager.fail_job(job_id, error_msg)
         JobManager.dispatch_event(
             job_id,
@@ -111,7 +108,7 @@ async def run_pipeline_worker(job_id: str, url: str):
                 agent_name="Orchestrator",
                 status="failed",
                 message=error_msg,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             ),
         )
 
@@ -149,7 +146,7 @@ def health_check():
 
 
 @app.get("/api/auth/me")
-def get_auth_me(user: Optional[CurrentUser] = Depends(get_current_user_optional)):
+def get_auth_me(user: CurrentUser | None = Depends(get_current_user_optional)):
     """Returns the authenticated user details, admin status, or guest status."""
     if not user:
         return {"authenticated": False, "user": None}
@@ -172,7 +169,7 @@ def get_auth_me(user: Optional[CurrentUser] = Depends(get_current_user_optional)
 @app.post("/api/analytics/event")
 async def log_telemetry_event(
     payload: LogEventRequest,
-    user: Optional[CurrentUser] = Depends(get_current_user_optional),
+    user: CurrentUser | None = Depends(get_current_user_optional),
 ):
     """
     Public telemetry ingestion endpoint.
@@ -282,7 +279,7 @@ async def stream_job_events(job_id: str):
 # Note Storage & Export Endpoints
 # ==========================================
 
-@app.get("/api/notes", response_model=List[NoteSummary])
+@app.get("/api/notes", response_model=list[NoteSummary])
 def list_notes():
     """Lists all notes currently residing in the Obsidian vault."""
     vault = config.vault_dir
@@ -315,7 +312,7 @@ def get_note_content(filename: str):
         content = file_path.read_text(encoding="utf-8")
         return {"filename": filename, "content": content}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error reading note: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error reading note: {e!s}")
 
 
 @app.get("/api/download/vault")

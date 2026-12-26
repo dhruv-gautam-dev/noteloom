@@ -5,6 +5,9 @@ venv/
 
 # Environment Variables
 .env
+.env.*
+!.env.example
+!frontend/.env.example
 *.env.local
 
 # Python cache
@@ -12,6 +15,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.pytest_cache/
+.ruff_cache/
 
 # Node / React
 node_modules/

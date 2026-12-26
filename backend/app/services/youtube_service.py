@@ -4,20 +4,28 @@ Handles URL parsing, metadata extraction, transcript fetching, and text cleaning
 """
 
 import re
-from typing import List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
+
 import requests
+import yt_dlp
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled, NoTranscriptFound
-import yt_dlp
+from youtube_transcript_api import (
+    NoTranscriptFound,
+    TranscriptsDisabled,
+    YouTubeTranscriptApi,
+)
 
-from backend.app.schemas import VideoItem, IngestionResult, TranscriptData, TranscriptSnippet
+from backend.app.schemas import (
+    IngestionResult,
+    TranscriptData,
+    VideoItem,
+)
 
 
 class YouTubeService:
     @staticmethod
-    def parse_url(url: str) -> Tuple[Optional[str], Optional[str]]:
+    def parse_url(url: str) -> tuple[str | None, str | None]:
         """
         Parses a YouTube URL to extract video_id and playlist_id.
         Returns: (video_id, playlist_id)
@@ -41,7 +49,7 @@ class YouTubeService:
         return video_id, playlist_id
 
     @classmethod
-    def fetch_oembed_metadata(cls, video_id: str) -> Optional[VideoItem]:
+    def fetch_oembed_metadata(cls, video_id: str) -> VideoItem | None:
         """
         Fetches official public video metadata via YouTube's oEmbed endpoint.
         Never blocked by cloud datacenter IP restrictions (Render, AWS, GCP, etc.).
@@ -130,7 +138,7 @@ class YouTubeService:
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(clean_url, download=False)
-        except Exception as e:
+        except Exception:
             # If yt-dlp fails but we have a single video_id, fall back gracefully
             if video_id:
                 fallback_video = cls.fetch_oembed_metadata(video_id) or VideoItem(
@@ -141,7 +149,7 @@ class YouTubeService:
                     thumbnail_url=f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
                 )
                 return IngestionResult(is_playlist=False, videos=[fallback_video])
-            raise e
+            raise
 
         if not info:
             if video_id:
@@ -153,9 +161,9 @@ class YouTubeService:
         category = (info.get("categories") or [None])[0]
 
         # Check if this is a playlist
-        if "entries" in info and info["entries"]:
+        if info.get("entries"):
             entries = list(info["entries"])
-            videos: List[VideoItem] = []
+            videos: list[VideoItem] = []
             for idx, entry in enumerate(entries, start=1):
                 if not entry:
                     continue
@@ -204,7 +212,7 @@ class YouTubeService:
             )
 
     @classmethod
-    def is_likely_non_educational(cls, video: VideoItem) -> Tuple[bool, Optional[str]]:
+    def is_likely_non_educational(cls, video: VideoItem) -> tuple[bool, str | None]:
         """
         Fast heuristic check to detect music videos and entertainment content before calling LLMs.
         Returns: (is_non_educational, reason)
@@ -313,7 +321,7 @@ class YouTubeService:
                 fallback_reason=None,
             )
 
-        except (TranscriptsDisabled, NoTranscriptFound) as e:
+        except (TranscriptsDisabled, NoTranscriptFound):
             return TranscriptData(
                 video_id=video_id,
                 video_title=video_title,
@@ -325,7 +333,7 @@ class YouTubeService:
                 video_id=video_id,
                 video_title=video_title,
                 available=False,
-                fallback_reason=f"Could not retrieve transcript: {str(e)}",
+                fallback_reason=f"Could not retrieve transcript: {e!s}",
             )
 
     @staticmethod
@@ -350,7 +358,7 @@ class YouTubeService:
             return ""
 
         # Simple window deduplication for auto-generated caption stutter
-        deduped_words: List[str] = []
+        deduped_words: list[str] = []
         for word in words:
             if not deduped_words or word.lower() != deduped_words[-1].lower():
                 deduped_words.append(word)

@@ -4,9 +4,9 @@ Responsible for validating YouTube URLs, resolving playlist vs. single video hie
 and extracting video metadata.
 """
 
-from typing import Tuple, List
-from datetime import datetime, timezone
-from backend.app.schemas import IngestionResult, JobEvent, AgentStep
+from datetime import UTC, datetime
+
+from backend.app.schemas import AgentStep, IngestionResult, JobEvent
 from backend.app.services.youtube_service import YouTubeService
 
 
@@ -14,15 +14,15 @@ class IngestionAgent:
     name: str = "Ingestion Scout Agent"
 
     @classmethod
-    def execute(cls, job_id: str, url: str) -> Tuple[IngestionResult, List[JobEvent]]:
+    def execute(cls, job_id: str, url: str) -> tuple[IngestionResult, list[JobEvent]]:
         """
         Executes URL parsing and metadata extraction.
         Returns:
             IngestionResult: The parsed playlist or video details.
             List[JobEvent]: Informational events for UI streaming.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -51,7 +51,7 @@ class IngestionAgent:
                 status="completed",
                 total_videos=len(result.videos),
                 message=msg,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

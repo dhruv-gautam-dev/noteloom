@@ -4,12 +4,14 @@ Wraps the official google-genai SDK for structured extraction and multi-agent re
 """
 
 import json
-import time
 import logging
-from typing import Type, TypeVar, Optional
+import time
+from typing import TypeVar
+
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
+
 from backend.app.config import config
 
 logger = logging.getLogger(__name__)
@@ -18,7 +20,7 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class GeminiService:
-    _client: Optional[genai.Client] = None
+    _client: genai.Client | None = None
 
     @classmethod
     def get_client(cls) -> genai.Client:
@@ -56,8 +58,8 @@ class GeminiService:
         cls,
         model: str,
         prompt: str,
-        response_schema: Type[T],
-        system_instruction: Optional[str] = None,
+        response_schema: type[T],
+        system_instruction: str | None = None,
         temperature: float = 0.2,
     ) -> T:
         """
@@ -115,7 +117,7 @@ class GeminiService:
                         continue
                     else:
                         # Non-transient fatal error (schema failure, bad input)
-                        raise e
+                        raise
 
         if last_error:
             raise last_error

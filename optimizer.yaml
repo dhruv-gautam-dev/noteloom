@@ -1,0 +1,20 @@
+# Configuration for the centralized commit-chef reusable GitHub Actions optimizer workflow.
+# Defines target source/test directories, limits, and PR behavior for noteloomV2.
+
+target_dirs:
+  - "backend/app"
+test_dirs:
+  - "backend/tests"
+exclude_globs:
+  - "**/__init__.py"
+  - "**/migrations/**"
+min_lines: 4
+max_attempts: 3
+max_functions_per_run: 5
+enable_comment_fallback: true
+base_branch: "main"
+state_branch: "optimizer-state"
+pr_label: "commit-chef"
+ruff_timeout_seconds: 60
+pytest_timeout_seconds: 300
+max_error_chars: 4000

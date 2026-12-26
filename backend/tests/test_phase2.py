@@ -2,11 +2,13 @@
 Tests for Phase 2: Ingestion, Transcript cleaner, and Obsidian Vault Fallback.
 """
 
-import pytest
 from pathlib import Path
-from backend.app.services.youtube_service import YouTubeService
-from backend.app.services.vault_service import VaultService
+
+import pytest
+
 from backend.app.schemas import VideoItem
+from backend.app.services.vault_service import VaultService
+from backend.app.services.youtube_service import YouTubeService
 
 
 def test_url_parsing():
@@ -76,8 +78,10 @@ def test_fallback_note_rendering(tmp_path: Path):
 
 
 def test_transcript_agent_fallback_event():
+    from unittest.mock import patch
+
     from backend.app.agents.transcript_agent import TranscriptAgent
-    from backend.app.schemas import AgentStep
+    from backend.app.schemas import AgentStep, TranscriptData
 
     video = VideoItem(
         video_id="NON_EXISTENT_VIDEO_FOR_TEST_XYZ",
@@ -85,8 +89,19 @@ def test_transcript_agent_fallback_event():
         url="https://www.youtube.com/watch?v=NON_EXISTENT_VIDEO_FOR_TEST_XYZ",
         sequence_index=1,
     )
+    mock_transcript = TranscriptData(
+        video_id=video.video_id,
+        video_title=video.title,
+        available=False,
+        fallback_reason="Captions disabled on YouTube.",
+    )
 
-    transcript, events = TranscriptAgent.execute(job_id="test_job", video=video)
+    with patch(
+        "backend.app.services.youtube_service.YouTubeService.fetch_transcript",
+        return_value=mock_transcript,
+    ):
+        transcript, events = TranscriptAgent.execute(job_id="test_job", video=video)
+
     assert transcript.available is False
     assert len(events) >= 2
     assert events[0].step == AgentStep.TRANSCRIPT

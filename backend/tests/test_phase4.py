@@ -3,15 +3,15 @@ Unit and API integration tests for Phase 4:
 FastAPI endpoints, background jobs, SSE streaming, and vault file downloads.
 """
 
-import pytest
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+
 from starlette.testclient import TestClient
 
-from backend.app.main import app
 from backend.app.config import config
 from backend.app.jobs import JobManager
-from backend.app.schemas import JobEvent, AgentStep
+from backend.app.main import app
+from backend.app.schemas import AgentStep, JobEvent
 
 client = TestClient(app)
 
@@ -26,7 +26,7 @@ def test_health_endpoint():
 
 
 def test_create_job_and_get_job():
-    with patch("backend.app.main.run_pipeline_worker") as mock_worker:
+    with patch("backend.app.main.run_pipeline_worker"):
         response = client.post("/api/jobs", json={"url": "https://www.youtube.com/watch?v=TEST_ABC"})
         assert response.status_code == 200
         data = response.json()

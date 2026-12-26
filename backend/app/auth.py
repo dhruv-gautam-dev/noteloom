@@ -5,26 +5,27 @@ and role-based access control (RBAC) with Admin protection.
 Strictly verifies that user role or tier is 'admin'.
 """
 
-from typing import Optional
-from fastapi import Header, HTTPException, Depends
-from pydantic import BaseModel
-import jwt
+
 import httpx
+import jwt
+from fastapi import Depends, Header, HTTPException
+from pydantic import BaseModel
+
 from backend.app.config import config
 
 
 class CurrentUser(BaseModel):
     user_id: str
-    email: Optional[str] = None
-    role: Optional[str] = None
-    tier: Optional[str] = None
+    email: str | None = None
+    role: str | None = None
+    tier: str | None = None
     is_admin: bool = False
     is_authenticated: bool = True
 
 
 def get_current_user_optional(
-    authorization: Optional[str] = Header(None)
-) -> Optional[CurrentUser]:
+    authorization: str | None = Header(None)
+) -> CurrentUser | None:
     """
     Extracts and verifies Supabase JWT token from Authorization header if present.
     Returns None for guest users (enables seamless guest mode).
@@ -127,7 +128,7 @@ def get_current_user_optional(
 
 
 def get_current_user_required(
-    current_user: Optional[CurrentUser] = Depends(get_current_user_optional)
+    current_user: CurrentUser | None = Depends(get_current_user_optional)
 ) -> CurrentUser:
     """
     Strict dependency requiring authentication. Raises 401 if user is a guest.

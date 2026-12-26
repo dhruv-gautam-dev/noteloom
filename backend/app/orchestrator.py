@@ -4,20 +4,18 @@ Coordinates the end-to-end execution of all 7 agents with streaming event dispat
 """
 
 import asyncio
-from typing import List, Callable, Optional, AsyncGenerator
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 
-from backend.app.schemas import (
-    VideoItem,
-    IngestionResult,
-    RenderedNote,
-    JobEvent,
-    AgentStep,
-)
 from backend.app.agents.ingestion_agent import IngestionAgent
-from backend.app.agents.transcript_agent import TranscriptAgent
-from backend.app.agents.teacher_note_agent import TeacherNoteAgent
 from backend.app.agents.memory_agent import PlaylistMemoryAgent
+from backend.app.agents.teacher_note_agent import TeacherNoteAgent
+from backend.app.agents.transcript_agent import TranscriptAgent
+from backend.app.schemas import (
+    AgentStep,
+    JobEvent,
+    RenderedNote,
+)
 from backend.app.services.vault_service import VaultService
 from backend.app.services.youtube_service import YouTubeService
 
@@ -28,8 +26,8 @@ class PipelineOrchestrator:
         cls,
         job_id: str,
         url: str,
-        event_callback: Optional[Callable[[JobEvent], None]] = None,
-    ) -> List[RenderedNote]:
+        event_callback: Callable[[JobEvent], None] | None = None,
+    ) -> list[RenderedNote]:
         """
         Executes the full multi-agent pipeline for a single video or playlist.
         Streams JobEvents to event_callback in real time.
@@ -48,8 +46,7 @@ class PipelineOrchestrator:
 
         total_videos = len(ingestion_result.videos)
         playlist_title = ingestion_result.playlist_title or "Interview Prep Notes"
-        rendered_notes: List[RenderedNote] = []
-        cumulative_concepts: List[str] = []
+        rendered_notes: list[RenderedNote] = []
 
         # ----------------------------------------------------
         # Stage 2 to 7: Per-Video Multi-Agent Execution Loop
@@ -77,7 +74,7 @@ class PipelineOrchestrator:
                         video_index=video.sequence_index,
                         total_videos=total_videos,
                         message=f"Created non-educational notice note: '{notice_note.file_name}' ({non_ed_reason}).",
-                        timestamp=datetime.now(timezone.utc).isoformat(),
+                        timestamp=datetime.now(UTC).isoformat(),
                     )
                 )
 
@@ -116,7 +113,7 @@ class PipelineOrchestrator:
                 fallback_note = await asyncio.to_thread(
                     VaultService.render_fallback_note,
                     video=video,
-                    reason=f"Study note generation failed: {str(e)}",
+                    reason=f"Study note generation failed: {e!s}",
                 )
                 rendered_notes.append(fallback_note)
 
@@ -131,7 +128,7 @@ class PipelineOrchestrator:
                         video_index=video.sequence_index,
                         total_videos=total_videos,
                         message=f"Generated fallback note in vault: '{fallback_note.file_name}'.",
-                        timestamp=datetime.now(timezone.utc).isoformat(),
+                        timestamp=datetime.now(UTC).isoformat(),
                     )
                 )
 
@@ -163,7 +160,7 @@ class PipelineOrchestrator:
                         video_index=video.sequence_index,
                         total_videos=total_videos,
                         message=f"Created non-educational notice note: '{notice_note.file_name}' ({rejection}).",
-                        timestamp=datetime.now(timezone.utc).isoformat(),
+                        timestamp=datetime.now(UTC).isoformat(),
                     )
                 )
 
@@ -194,13 +191,13 @@ class PipelineOrchestrator:
                     video_index=video.sequence_index,
                     total_videos=total_videos,
                     message=f"Rendered concise study note in vault: '{rendered_note.file_name}'.",
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                 )
             )
             await asyncio.sleep(0.01)
 
             # Step 5: Playlist Memory Agent
-            updated_concepts, mem_events = await asyncio.to_thread(
+            _updated_concepts, mem_events = await asyncio.to_thread(
                 PlaylistMemoryAgent.update_memory,
                 job_id=job_id,
                 video=video,
@@ -211,7 +208,6 @@ class PipelineOrchestrator:
             )
             for ev in mem_events:
                 dispatch(ev)
-            cumulative_concepts = updated_concepts
             await asyncio.sleep(0.01)
 
         # Final Done Event
@@ -223,7 +219,7 @@ class PipelineOrchestrator:
                 status="completed",
                 total_videos=total_videos,
                 message=f"Completed interview note generation for {len(rendered_notes)}/{total_videos} videos.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

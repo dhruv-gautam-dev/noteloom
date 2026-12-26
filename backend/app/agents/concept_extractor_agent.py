@@ -3,12 +3,11 @@ Concept Extractor Agent.
 Extracts grounded technical concepts, internal mechanisms, and verbatim evidence snippets.
 """
 
-from typing import Tuple, List, Optional
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, VideoConcepts, JobEvent, AgentStep
-from backend.app.services.gemini_service import GeminiService
-from backend.app.config import config
+from datetime import UTC, datetime
 
+from backend.app.config import config
+from backend.app.schemas import AgentStep, JobEvent, VideoConcepts, VideoItem
+from backend.app.services.gemini_service import GeminiService
 
 SYSTEM_PROMPT = """You are a Senior Computer Science Educator and Principal Systems Engineer.
 Your goal is to extract the core technical concepts, deep-dive mechanisms, and algorithms taught in the provided video transcript.
@@ -33,14 +32,14 @@ class ConceptExtractorAgent:
         job_id: str,
         video: VideoItem,
         cleaned_transcript: str,
-        earlier_concepts: Optional[List[str]] = None,
+        earlier_concepts: list[str] | None = None,
         total_videos: int = 1,
-    ) -> Tuple[VideoConcepts, List[JobEvent]]:
+    ) -> tuple[VideoConcepts, list[JobEvent]]:
         """
         Extracts grounded technical concepts from the cleaned transcript.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -96,7 +95,7 @@ Analyze the transcript and extract the core technical concepts adhering strictly
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=f"Successfully extracted {len(concepts.concepts)} grounded concepts with verbatim evidence.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 

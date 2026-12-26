@@ -5,11 +5,17 @@ and renders INDEX.md and GLOSSARY.md in the Obsidian vault.
 """
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
-from datetime import datetime, timezone
-from backend.app.schemas import VideoItem, VideoConcepts, JobEvent, AgentStep, RenderedNote, StudyNote
+from typing import Any
+
 from backend.app.config import config
+from backend.app.schemas import (
+    AgentStep,
+    JobEvent,
+    RenderedNote,
+    VideoItem,
+)
 
 
 class PlaylistMemoryAgent:
@@ -20,7 +26,7 @@ class PlaylistMemoryAgent:
         return config.data_dir / "glossary.json"
 
     @classmethod
-    def load_glossary(cls) -> Dict[str, Any]:
+    def load_glossary(cls) -> dict[str, Any]:
         """Loads cumulative glossary from JSON."""
         file = cls.get_glossary_file()
         if file.exists():
@@ -31,7 +37,7 @@ class PlaylistMemoryAgent:
         return {}
 
     @classmethod
-    def save_glossary(cls, glossary: Dict[str, Any]):
+    def save_glossary(cls, glossary: dict[str, Any]):
         """Persists cumulative glossary to JSON."""
         config.data_dir.mkdir(parents=True, exist_ok=True)
         file = cls.get_glossary_file()
@@ -43,16 +49,16 @@ class PlaylistMemoryAgent:
         job_id: str,
         video: VideoItem,
         concepts: Any,
-        all_notes: List[RenderedNote],
+        all_notes: list[RenderedNote],
         playlist_title: str = "Software Engineering Interview Curriculum",
         total_videos: int = 1,
-    ) -> Tuple[List[str], List[JobEvent]]:
+    ) -> tuple[list[str], list[JobEvent]]:
         """
         Updates cumulative glossary and re-renders INDEX.md and GLOSSARY.md in the vault.
         Accepts either StudyNote or VideoConcepts.
         """
-        events: List[JobEvent] = []
-        now = datetime.now(timezone.utc).isoformat()
+        events: list[JobEvent] = []
+        now = datetime.now(UTC).isoformat()
 
         events.append(
             JobEvent(
@@ -64,7 +70,7 @@ class PlaylistMemoryAgent:
                 video_title=video.title,
                 video_index=video.sequence_index,
                 total_videos=total_videos,
-                message=f"Updating playlist memory, GLOSSARY.md, and INDEX.md...",
+                message="Updating playlist memory, GLOSSARY.md, and INDEX.md...",
                 timestamp=now,
             )
         )
@@ -106,14 +112,14 @@ class PlaylistMemoryAgent:
                 video_index=video.sequence_index,
                 total_videos=total_videos,
                 message=f"Updated GLOSSARY.md ({len(glossary)} terms) and INDEX.md.",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         )
 
         return list(glossary.keys()), events
 
     @classmethod
-    def render_glossary_markdown(cls, glossary: Dict[str, Any]):
+    def render_glossary_markdown(cls, glossary: dict[str, Any]):
         """Renders alphabetical glossary markdown."""
         lines = [
             "# 📖 Technical Concept Glossary",
@@ -137,7 +143,7 @@ class PlaylistMemoryAgent:
         filepath.write_text("\n".join(lines), encoding="utf-8")
 
     @classmethod
-    def render_index_markdown(cls, notes: List[RenderedNote], playlist_title: str):
+    def render_index_markdown(cls, notes: list[RenderedNote], playlist_title: str):
         """Renders curriculum table of contents in the vault."""
         lines = [
             f"# 🎯 {playlist_title}",

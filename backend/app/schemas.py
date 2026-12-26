@@ -4,9 +4,8 @@ Defines strict contracts between multi-agent pipeline stages.
 """
 
 from enum import Enum
-from typing import List, Optional
-from pydantic import BaseModel, Field
 
+from pydantic import BaseModel, Field
 
 # ==========================================
 # 1. Ingestion & Video Metadata Schemas
@@ -16,26 +15,26 @@ class VideoItem(BaseModel):
     video_id: str
     title: str
     url: str
-    duration_seconds: Optional[int] = None
-    channel: Optional[str] = None
+    duration_seconds: int | None = None
+    channel: str | None = None
     sequence_index: int = 1  # 1-based order in playlist or 1 for single video
-    description: Optional[str] = None
-    thumbnail_url: Optional[str] = None
-    category: Optional[str] = None
+    description: str | None = None
+    thumbnail_url: str | None = None
+    category: str | None = None
 
 
 class PlaylistInfo(BaseModel):
     playlist_id: str
     playlist_title: str
     total_videos: int
-    videos: List[VideoItem]
+    videos: list[VideoItem]
 
 
 class IngestionResult(BaseModel):
     is_playlist: bool
-    playlist_id: Optional[str] = None
-    playlist_title: Optional[str] = None
-    videos: List[VideoItem]
+    playlist_id: str | None = None
+    playlist_title: str | None = None
+    videos: list[VideoItem]
 
 
 # ==========================================
@@ -56,7 +55,7 @@ class TranscriptData(BaseModel):
     cleaned_text: str = ""
     language: str = "en"
     word_count: int = 0
-    fallback_reason: Optional[str] = None
+    fallback_reason: str | None = None
 
 
 # ==========================================
@@ -83,13 +82,13 @@ class TeacherConcept(BaseModel):
         description="The exact example the instructor used, shortened. Numbers and details must match video exactly."
     )
     why_it_matters: str = Field(description="Where it is used in real production projects")
-    gotchas: List[str] = Field(
+    gotchas: list[str] = Field(
         description="Common mistakes or confusions candidates make (mark (Extra) if not in video)"
     )
     production_safety_gotcha: str = Field(
         description="One critical safety or production gotcha (e.g. security, hallucination, infinite loop, cost blowup, latency)"
     )
-    interview_questions: List[ConceptInterviewQuestion] = Field(
+    interview_questions: list[ConceptInterviewQuestion] = Field(
         description="2-3 likely interview questions with short answers (mark not covered as is_extra=True). No repeated questions across concepts."
     )
 
@@ -102,14 +101,14 @@ class StudyNote(BaseModel):
         default=True,
         description="True if the video is an educational, technical, or practical tutorial/lecture. False if entertainment, music, song lyrics, movie scene, vlog, or non-educational content."
     )
-    rejection_reason: Optional[str] = Field(
+    rejection_reason: str | None = Field(
         default=None,
         description="If is_educational is False, explain why this video cannot produce technical study notes."
     )
     topic: str = Field(default="", description="Specific technical topic, or 'Non-Educational Content' if rejected")
     one_line_goal: str = Field(default="", description="Action goal: 'After this video I should be able to ___'")
     prerequisites: str = Field(default="None", description="Prerequisites or 'None'")
-    concepts: List[TeacherConcept] = Field(
+    concepts: list[TeacherConcept] = Field(
         default_factory=list,
         description="4 to 8 important concepts max. If is_educational is False, leave this list empty [].",
     )
@@ -117,12 +116,12 @@ class StudyNote(BaseModel):
         default="",
         description="Explain relationships between concepts (what depends on what, why X exists because of problem Y) followed by a simple flow e.g. A → B → C"
     )
-    code_snippets: Optional[str] = Field(
+    code_snippets: str | None = Field(
         default=None,
         description="A complete minimal working example, including the main loop, not just helper pieces. Numbers and examples in code must match the video exactly. Add a comment above each key line explaining WHY it is there. If no code was shown, leave as null."
     )
     summary: str = Field(default="", description="3-5 line summary of the whole video in plain words")
-    open_doubts: List[str] = Field(default_factory=list, description="2-3 open doubts or topics worth looking up later")
+    open_doubts: list[str] = Field(default_factory=list, description="2-3 open doubts or topics worth looking up later")
     practice_task: str = Field(default="", description="One concrete practice task or mini project to apply this video")
 
 
@@ -137,26 +136,26 @@ class TaggedText(BaseModel):
 
 class InstructorExample(BaseModel):
     description: str
-    evidence_snippet: Optional[str] = None
+    evidence_snippet: str | None = None
 
 
 class Concept(BaseModel):
     name: str
     one_line: str
     why_it_matters: str
-    how_it_works: List[TaggedText]
+    how_it_works: list[TaggedText]
     evidence_snippet: str
-    instructor_example: Optional[InstructorExample] = None
-    trade_offs: List[str] = Field(default_factory=list)
-    common_pitfalls: List[str] = Field(default_factory=list)
-    already_covered_in: Optional[str] = None
+    instructor_example: InstructorExample | None = None
+    trade_offs: list[str] = Field(default_factory=list)
+    common_pitfalls: list[str] = Field(default_factory=list)
+    already_covered_in: str | None = None
 
 
 class VideoConcepts(BaseModel):
     video_id: str
     video_title: str
     day_number: int
-    concepts: List[Concept] = Field(min_length=1, max_length=10)
+    concepts: list[Concept] = Field(min_length=1, max_length=10)
 
 
 class QuestionLevel(str, Enum):
@@ -171,13 +170,13 @@ class InterviewQuestion(BaseModel):
     question: str
     model_answer: str
     interviewer_rubric: str
-    candidate_traps: List[str] = Field(default_factory=list)
+    candidate_traps: list[str] = Field(default_factory=list)
 
 
 class TradeOffRow(BaseModel):
     technology_or_approach: str
-    advantages: List[str]
-    disadvantages_bottlenecks: List[str]
+    advantages: list[str]
+    disadvantages_bottlenecks: list[str]
     best_used_when: str
     avoid_when: str
 
@@ -198,11 +197,11 @@ class CheatSheetItem(BaseModel):
 class InterviewPrepPack(BaseModel):
     video_id: str
     elevator_pitch: str
-    questions: List[InterviewQuestion]
-    trade_off_matrix: List[TradeOffRow]
-    candidate_red_flags: List[str]
-    cheat_sheet: List[CheatSheetItem]
-    flashcards: List[FlashCard]
+    questions: list[InterviewQuestion]
+    trade_off_matrix: list[TradeOffRow]
+    candidate_red_flags: list[str]
+    cheat_sheet: list[CheatSheetItem]
+    flashcards: list[FlashCard]
 
 
 # ==========================================
@@ -228,7 +227,7 @@ class GroundingCheckResult(BaseModel):
     passed: bool
     score: float = Field(ge=0.0, le=1.0)
     hallucination_detected: bool = False
-    unbacked_claims: List[str] = Field(default_factory=list)
+    unbacked_claims: list[str] = Field(default_factory=list)
     feedback: str = ""
 
 
@@ -262,8 +261,8 @@ class JobEvent(BaseModel):
     agent_name: str
     status: str
     message: str
-    video_id: Optional[str] = None
-    video_title: Optional[str] = None
-    video_index: Optional[int] = None
-    total_videos: Optional[int] = None
+    video_id: str | None = None
+    video_title: str | None = None
+    video_index: int | None = None
+    total_videos: int | None = None
     timestamp: str
