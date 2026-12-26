@@ -1,6 +1,16 @@
 {
   "version": 1,
   "entries": {
+    "0595e6d2794bde2d4143038f3458b508c94c22ce9f76241b47c2a52da2f4e5f6": {
+      "code_hash": "0595e6d2794bde2d4143038f3458b508c94c22ce9f76241b47c2a52da2f4e5f6",
+      "file_path": "backend/app/agents/concept_extractor_agent.py",
+      "qualname": "ConceptExtractorAgent.execute",
+      "status": "test_failed",
+      "reason": "Test generation error: Generated test code has invalid Python syntax: invalid syntax (<unknown>, line 12)",
+      "attempts": 3,
+      "timestamp": "2026-12-26T21:57:30.428112Z",
+      "branch": null
+    },
     "120c0d643f739987bf953f6351f1bf7d84cd5059d4a24952c07ef9182fd5f288": {
       "code_hash": "120c0d643f739987bf953f6351f1bf7d84cd5059d4a24952c07ef9182fd5f288",
       "file_path": "backend/app/agents/memory_agent.py",
