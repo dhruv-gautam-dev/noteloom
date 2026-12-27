@@ -71,6 +71,16 @@
       "timestamp": "2026-12-26T10:53:38.189352Z",
       "branch": null
     },
+    "bceb0b30746971a0ad64ef1138d1a04104f28cf7ba619c7a6d88460fa7f10373": {
+      "code_hash": "bceb0b30746971a0ad64ef1138d1a04104f28cf7ba619c7a6d88460fa7f10373",
+      "file_path": "backend/app/agents/interviewer_agent.py",
+      "qualname": "InterviewerAgent.execute",
+      "status": "test_failed",
+      "reason": "ruff failed:\nSIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements\n   --> backend/tests/test_interviewer_agent_intervieweragent_execute.py:103:5\n    |\n101 |       concepts = VideoConcepts(concepts=[])\n102 |\n103 | /     with patch(\"backend.app.agents.interviewer_agent.GeminiService.generate_structured\", side_effect=ValueError(\"Gemini down\")):\n104 | |         with pytest.raises(ValueError, match=\"Gemini down\"):\n    | |____________________________________________________________^\n105 |               InterviewerAgent.execute(\n106 |                   job_id=\"job_err\",\n    |\nhelp: Combine `with` statements\n\nFound 1 error.",
+      "attempts": 3,
+      "timestamp": "2026-12-27T01:58:12.019495Z",
+      "branch": null
+    },
     "fb09b558d38b45456611e80df62bd954a56fb8416ed6adcef926f263fa119303": {
       "code_hash": "fb09b558d38b45456611e80df62bd954a56fb8416ed6adcef926f263fa119303",
       "file_path": "backend/app/agents/ingestion_agent.py",
