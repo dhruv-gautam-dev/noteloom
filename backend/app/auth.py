@@ -40,7 +40,6 @@ def get_current_user_optional(
     try:
         if config.supabase_jwt_secret:
             try:
-                # Full cryptographically verified token decoding
                 payload = jwt.decode(
                     token,
                     config.supabase_jwt_secret,
@@ -49,10 +48,8 @@ def get_current_user_optional(
                     options={"verify_exp": True},
                 )
             except (jwt.InvalidSignatureError, jwt.InvalidTokenError):
-                # Fallback to decode claims without signature verification if project secret differs
                 payload = jwt.decode(token, options={"verify_signature": False})
         else:
-            # Fallback for dev / testing when secret is not configured yet
             payload = jwt.decode(token, options={"verify_signature": False})
 
         user_id = payload.get("sub")
@@ -63,7 +60,6 @@ def get_current_user_optional(
         app_metadata = payload.get("app_metadata", {}) or {}
         user_metadata = payload.get("user_metadata", {}) or {}
 
-        # 1. Check admin role / tier from JWT claims
         role_claim = (
             app_metadata.get("role")
             or user_metadata.get("role")
@@ -78,35 +74,26 @@ def get_current_user_optional(
         if role_claim == "admin" or tier_claim == "admin":
             is_admin = True
         elif config.supabase_url and config.supabase_service_role_key:
-            # 2. Query Supabase profiles table for role or tier (Zero email dependency)
             try:
                 headers = {
                     "apikey": config.supabase_service_role_key,
                     "Authorization": f"Bearer {config.supabase_service_role_key}",
                 }
-                # Check tier
-                url = f"{config.supabase_url.rstrip('/')}/rest/v1/profiles?id=eq.{user_id}&select=tier"
+                url = f"{config.supabase_url.rstrip('/')}/rest/v1/profiles?id=eq.{user_id}&select=tier,role"
                 with httpx.Client(timeout=3.0) as client:
                     res = client.get(url, headers=headers)
-                    if res.is_success and res.json():
-                        p_tier = res.json()[0].get("tier")
-                        if p_tier == "admin":
-                            is_admin = True
-                            tier_claim = "admin"
-
-                if not is_admin:
-                    # Also check role column if present
-                    try:
-                        url_role = f"{config.supabase_url.rstrip('/')}/rest/v1/profiles?id=eq.{user_id}&select=role"
-                        with httpx.Client(timeout=3.0) as client:
-                            res_role = client.get(url_role, headers=headers)
-                            if res_role.is_success and res_role.json():
-                                p_role = res_role.json()[0].get("role")
-                                if p_role == "admin":
-                                    is_admin = True
-                                    role_claim = "admin"
-                    except Exception:
-                        pass
+                    if res.is_success:
+                        data = res.json()
+                        if data:
+                            profile = data[0]
+                            p_tier = profile.get("tier")
+                            p_role = profile.get("role")
+                            if p_tier == "admin":
+                                is_admin = True
+                                tier_claim = "admin"
+                            if p_role == "admin":
+                                is_admin = True
+                                role_claim = "admin"
             except Exception:
                 pass
 
