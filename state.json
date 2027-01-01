@@ -71,6 +71,16 @@
       "timestamp": "2026-12-26T10:53:37.504821Z",
       "branch": null
     },
+    "7427e296e6eb03729b0e4edb3cd7c5cf3aef27b00f9d0372331629451cbf604f": {
+      "code_hash": "7427e296e6eb03729b0e4edb3cd7c5cf3aef27b00f9d0372331629451cbf604f",
+      "file_path": "backend/app/jobs.py",
+      "qualname": "JobManager.get_latest_job",
+      "status": "test_pr_open",
+      "reason": "Covered normal case with multiple jobs returning the last one, single job case, and empty dictionary case returning None for JobManager.get_latest_job.",
+      "attempts": 1,
+      "timestamp": "2027-01-01T03:18:57.609503Z",
+      "branch": "commit-chef/test-jobmanager-get-latest-job-7427e296"
+    },
     "7a75d001df3c34f12a3783a98d69d5a30277d491557d595140ef0dabee90a84b": {
       "code_hash": "7a75d001df3c34f12a3783a98d69d5a30277d491557d595140ef0dabee90a84b",
       "file_path": "backend/app/agents/memory_agent.py",
