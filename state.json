@@ -121,6 +121,16 @@
       "timestamp": "2026-12-31T03:08:48.509575Z",
       "branch": null
     },
+    "9f75b2ecba389338d365b46af3e704b404010d5d286532daf7f12fc058992fb4": {
+      "code_hash": "9f75b2ecba389338d365b46af3e704b404010d5d286532daf7f12fc058992fb4",
+      "file_path": "backend/app/jobs.py",
+      "qualname": "JobManager.clear_jobs",
+      "status": "test_pr_open",
+      "reason": "Tested clear_jobs with normal populated state and edge empty state, covering all execution lines of JobManager.clear_jobs without external dependencies.",
+      "attempts": 1,
+      "timestamp": "2027-01-02T02:57:34.350762Z",
+      "branch": "commit-chef/test-jobmanager-clear-jobs-9f75b2ec"
+    },
     "a10c20a963f4b62643af025ecc385ffe91c660261ea5b11368577376cb945dbe": {
       "code_hash": "a10c20a963f4b62643af025ecc385ffe91c660261ea5b11368577376cb945dbe",
       "file_path": "backend/app/agents/memory_agent.py",
